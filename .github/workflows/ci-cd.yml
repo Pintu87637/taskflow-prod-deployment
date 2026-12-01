@@ -1,0 +1,51 @@
+name: TaskFlow CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test_and_security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run unit and integration tests
+        run: npm test
+      - name: Build release artifact
+        run: node scripts/build.mjs --version ${{ github.sha }}
+
+  deploy_staging:
+    needs: test_and_security
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build and verify in staging
+        run: |
+          node scripts/build.mjs --version ${{ github.sha }}
+          node scripts/deploy.mjs --env staging --version ${{ github.sha }}
+
+  deploy_production:
+    needs: deploy_staging
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Backup production DB and deploy with auto-rollback
+        run: |
+          node scripts/build.mjs --version ${{ github.sha }}
+          node scripts/deploy.mjs --env production --version ${{ github.sha }}

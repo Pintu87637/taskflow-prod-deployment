@@ -1,0 +1,29 @@
+{
+  "name": "taskflow-prod-deployment",
+  "version": "1.0.0",
+  "description": "Production-ready TaskFlow service demonstrating full CI/CD, staging/production deployment, monitoring, backups, and rollback.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/app.test.js",
+    "build": "node scripts/build.mjs",
+    "smoke": "node tests/smoke.mjs",
+    "backup": "node scripts/backup-db.mjs",
+    "restore": "node scripts/restore-db.mjs",
+    "logs": "node scripts/check-logs.mjs",
+    "rollback": "node scripts/rollback.mjs",
+    "pipeline": "node scripts/pipeline.mjs"
+  },
+  "keywords": [
+    "deployment",
+    "production",
+    "ci-cd",
+    "monitoring",
+    "rollback"
+  ],
+  "license": "MIT"
+}

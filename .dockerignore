@@ -1,0 +1,10 @@
+.git
+.env*
+data/
+logs/
+backups/
+releases/
+deployments/
+*.db
+*.db-wal
+*.db-shm

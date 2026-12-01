@@ -1,0 +1,51 @@
+services:
+  staging:
+    build: .
+    container_name: taskflow-staging
+    environment:
+      APP_ENV: staging
+      NODE_ENV: production
+      PORT: 4001
+      HOST: 0.0.0.0
+      CORS_ORIGIN: https://staging.taskflow.example.com
+      DB_PATH: /app/data/staging.db
+      LOG_FILE: /app/logs/staging.log
+      RATE_LIMIT_MAX: 120
+    ports:
+      - "4001:4001"
+    volumes:
+      - staging_data:/app/data
+      - staging_logs:/app/logs
+    restart: unless-stopped
+    profiles: ["staging"]
+
+  production:
+    build: .
+    container_name: taskflow-production
+    environment:
+      APP_ENV: production
+      NODE_ENV: production
+      PORT: 4000
+      HOST: 0.0.0.0
+      CORS_ORIGIN: https://taskflow.example.com
+      DB_PATH: /app/data/production.db
+      LOG_FILE: /app/logs/production.log
+      RATE_LIMIT_MAX: 200
+    ports:
+      - "4000:4000"
+    volumes:
+      - prod_data:/app/data
+      - prod_logs:/app/logs
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
+    restart: unless-stopped
+    profiles: ["production"]
+
+volumes:
+  staging_data:
+  staging_logs:
+  prod_data:
+  prod_logs:

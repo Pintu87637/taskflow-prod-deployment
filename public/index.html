@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Production Deployment Demo</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131c2e;
+      --border: #26344d;
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem 1rem; }
+    .container { max-width: 880px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    .badge { padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; background: #1e293b; border: 1px solid var(--border); }
+    .badge.production { border-color: var(--ok); color: var(--ok); }
+    .badge.staging { border-color: var(--warn); color: var(--warn); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .stat-label { color: var(--muted); font-size: 0.8rem; }
+    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
+    form { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    input, select, button { padding: 0.6rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
+    input { flex: 1; min-width: 200px; }
+    button { background: var(--accent); color: #082f49; font-weight: 700; cursor: pointer; border: none; }
+    button.secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+    li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
+    .meta { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 style="margin:0;">TaskFlow Service</h1>
+        <p class="meta" style="margin:0.25rem 0 0;">Release Ops, Health, Metrics &amp; Task Tracker</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <span id="envBadge" class="badge">loading...</span>
+        <span id="versionBadge" class="badge">v-</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card"><div class="stat-label">Health Status</div><div id="healthStat" class="stat-value">...</div></div>
+      <div class="card"><div class="stat-label">Total Requests</div><div id="reqStat" class="stat-value">0</div></div>
+      <div class="card"><div class="stat-label">p95 Latency</div><div id="latStat" class="stat-value">0 ms</div></div>
+      <div class="card"><div class="stat-label">5xx Error Rate</div><div id="errStat" class="stat-value">0%</div></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;">Release Checklist Tasks</h2>
+      <form id="taskForm">
+        <input id="titleInput" type="text" placeholder="Add deployment or ops task..." required minlength="2" maxlength="120" />
+        <select id="priorityInput">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button type="submit">Add Task</button>
+      </form>
+      <ul id="taskList"></ul>
+    </div>
+  </div>
+
+  <script>
+    async function refresh() {
+      const [healthRes, metricsRes, tasksRes] = await Promise.all([
+        fetch('/health'),
+        fetch('/metrics'),
+        fetch('/api/tasks'),
+      ]);
+      const health = await healthRes.json();
+      const metrics = await metricsRes.json();
+      const { tasks } = await tasksRes.json();
+
+      const envBadge = document.getElementById('envBadge');
+      envBadge.textContent = health.env;
+      envBadge.className = 'badge ' + (health.env === 'production' ? 'production' : 'staging');
+      document.getElementById('versionBadge').textContent = 'v' + health.version;
+      document.getElementById('healthStat').textContent = health.status.toUpperCase();
+      document.getElementById('reqStat').textContent = metrics.traffic.totalRequests;
+      document.getElementById('latStat').textContent = metrics.latencyMs.p95 + ' ms';
+      document.getElementById('errStat').textContent = metrics.errorRatePercent + '%';
+
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+      for (const task of tasks) {
+        const li = document.createElement('li');
+        const left = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = task.title;
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `Priority: ${task.priority} · Status: ${task.status}`;
+        left.append(title, meta);
+
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '0.4rem';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'secondary';
+        toggleBtn.textContent = task.status === 'done' ? 'Reopen' : 'Mark Done';
+        toggleBtn.onclick = async () => {
+          await fetch(`/api/tasks/${task.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: task.status === 'done' ? 'open' : 'done' }),
+          });
+          refresh();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.textContent = 'Delete';
+        delBtn.onclick = async () => {
+          await fetch(`/api/tasks/${task.id}`, { method: 'DELETE' });
+          refresh();
+        };
+
+        actions.append(toggleBtn, delBtn);
+        li.append(left, actions);
+        list.appendChild(li);
+      }
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('titleInput').value.trim();
+      const priority = document.getElementById('priorityInput').value;
+      if (!title) return;
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, priority }),
+      });
+      document.getElementById('titleInput').value = '';
+      refresh();
+    });
+
+    refresh();
+  </script>
+</body>
+</html>
