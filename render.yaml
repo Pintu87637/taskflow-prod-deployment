@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: taskflow-prod-deployment
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: APP_VERSION
+        value: 1.0.0
+      - key: DB_PATH
+        value: /app/data/production.db
+      - key: LOG_FILE
+        value: /app/logs/production.log
+      - key: BACKUP_DIR
+        value: /app/backups/production
+      - key: RATE_LIMIT_MAX
+        value: "200"

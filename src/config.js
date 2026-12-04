@@ -7,7 +7,7 @@ import path from 'node:path';
 export function loadConfig(env = process.env) {
   const appEnv = env.APP_ENV || env.NODE_ENV || 'development';
   const port = Number(env.PORT || (appEnv === 'staging' ? 4001 : 4000));
-  const host = env.HOST || '127.0.0.1';
+  const host = env.HOST || (appEnv === 'development' ? '127.0.0.1' : '0.0.0.0');
   const baseDir = env.BASE_DIR || process.cwd();
 
   const dbPath = path.resolve(baseDir, env.DB_PATH || `data/${appEnv}.db`);

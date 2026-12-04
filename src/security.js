@@ -27,7 +27,12 @@ export function createSecurityGuard({ allowedOrigin, rateLimitMax, rateLimitWind
   }
 
   function checkRateLimit(req) {
-    const key = req.socket?.remoteAddress || 'unknown';
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      typeof forwarded === 'string' && forwarded.length > 0
+        ? forwarded.split(',')[0].trim()
+        : req.socket?.remoteAddress || 'unknown';
+    const key = clientIp;
     const now = Date.now();
     const entry = buckets.get(key);
 
